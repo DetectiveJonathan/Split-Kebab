@@ -86,19 +86,46 @@ def find_position_and_root(node):
     return pos, curr
 
 
-def build_balanced_sequence(nodes, left_idx, right_idx):
-    if left_idx > right_idx:
-        return None
-
-    mid = (left_idx + right_idx) >> 1
-    root = nodes[mid]
-    root.left = build_balanced_sequence(nodes, left_idx, mid - 1)
-    root.right = build_balanced_sequence(nodes, mid + 1, right_idx)
-
-    set_parent(root.left, root)
-    set_parent(root.right, root)
+def build_treap_cartesian(nodes):
+    """
+    Builds a valid Treap in O(N) time using a monotonic stack.
+    Assumes 'nodes' is a list structured as [None, Node(1), Node(2), ..., Node(n)].
+    """
+    stack = []
+    
+    # Iterate through all mophies in their correct sequence order
+    for i in range(1, len(nodes)):
+        curr = nodes[i]
+        last_popped = None
+        
+        # MONOTONIC STACK LOGIC: Maintain decreasing order of priority.
+        # If the current node has a HIGHER priority than the top of the stack,
+        # the top of the stack must become a child, not a parent.
+        while stack and stack[-1].priority < curr.priority:
+            last_popped = stack.pop()
+            
+        # The nodes we popped have lower priority but came BEFORE 'curr' in sequence.
+        # Therefore, the last popped node becomes the left child of 'curr'.
+        if last_popped:
+            curr.left = last_popped
+            set_parent(last_popped, curr)
+            
+        # The node currently at the top of the stack has HIGHER priority 
+        # and came BEFORE 'curr'. Therefore, 'curr' becomes its right child.
+        if stack:
+            stack[-1].right = curr
+            set_parent(curr, stack[-1])
+            
+        # Push the current node onto the right spine
+        stack.append(curr)
+        
+    # The root of the entire Treap is the node at the very bottom of the stack
+    root = stack[0] if stack else None
+    
+    # Finally, perform a single O(N) post-order traversal to calculate all sizes
+        
     update_size(root)
-
+    
     return root
 
 
